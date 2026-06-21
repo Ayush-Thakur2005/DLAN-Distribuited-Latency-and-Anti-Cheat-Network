@@ -1,0 +1,9 @@
+FROM python:3.10
+
+WORKDIR /app
+
+COPY client/ .
+
+RUN pip install requests streamlit plotly pandas
+
+CMD ["python","client_simulator.py"]

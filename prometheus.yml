@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: 'edge_servers'
+    static_configs:
+      - targets:
+        - 'edge1:8000'
+        - 'edge2:8000'
+        - 'edge3:8000'
+  - job_name: 'coordinator'
+    static_configs:
+      - targets:
+        - 'coordinator:8001'

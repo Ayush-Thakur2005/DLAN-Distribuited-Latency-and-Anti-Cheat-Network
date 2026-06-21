@@ -1,0 +1,116 @@
+services:
+
+  edge1:
+    build:
+      context: .
+      dockerfile: Dockerfile.edge
+    container_name: edge1
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  edge2:
+    build:
+      context: .
+      dockerfile: Dockerfile.edge
+    container_name: edge2
+    ports:
+      - "8002:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  edge3:
+    build:
+      context: .
+      dockerfile: Dockerfile.edge
+    container_name: edge3
+    ports:
+      - "8003:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  coordinator:
+    build:
+      context: .
+      dockerfile: Dockerfile.coordinator
+    container_name: coordinator
+    ports:
+      - "9000:8001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  logger:
+    build:
+      context: .
+      dockerfile: Dockerfile.logger
+    container_name: logger
+    ports:
+      - "8005:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/logs"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: client
+    depends_on:
+      - edge1
+      - edge2
+      - edge3
+      - coordinator
+
+  client_ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: client_ui
+    command: ["streamlit", "run", "ui.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports:
+      - "8501:8501"
+    depends_on:
+      - edge1
+      - edge2
+      - edge3
+      - coordinator
+
+volumes:
+  prometheus_data:
+  grafana_data:
